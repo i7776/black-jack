@@ -92,12 +92,6 @@ namespace BlackJack.Server.Services
 
                 room.State.Message = $"Игрок {playerName} сел за стол ({room.State.Players.Count}/{room.State.MaxPlayers}).";
 
-                if (room.State.Players.Count == room.State.MaxPlayers)
-                {
-                    room.Engine.StartNewGame(room.State);
-                    StartTurnTimer(room.RoomId); // Запускаем таймер 1-го игрока!
-                }
-
                 return CreateUpdate(room, playerId);
             }
         }
@@ -109,6 +103,9 @@ namespace BlackJack.Server.Services
             {
                 if (room.State.HostPlayerId != playerId)
                     throw new InvalidOperationException("Только создатель комнаты может начать игру.");
+
+                if (room.State.GameStatus != GameStatus.WaitingForPlayers)
+                    throw new InvalidOperationException("Начать раунд можно только из лобби.");
 
                 if (room.State.Players.Count < 2)
                     throw new InvalidOperationException("Для игры нужно минимум 2 игрока.");
@@ -128,7 +125,10 @@ namespace BlackJack.Server.Services
                 if (room.State.HostPlayerId != playerId)
                     throw new InvalidOperationException("Только создатель стола может продолжить игру.");
 
-                CancelTurnTimer(roomId);
+                if (room.State.GameStatus != GameStatus.Finished)
+                    throw new InvalidOperationException("Подготовить следующий раунд можно только после завершения текущего.");
+
+                CancelTurnTimer(room.RoomId);
                 room.Engine.ResetToWaiting(room.State);
                 return CreateUpdate(room, playerId);
             }

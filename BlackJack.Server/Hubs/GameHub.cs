@@ -68,8 +68,12 @@ public class GameHub : Hub<IGameClient>
         if (update.State.GameStatus ==
             BlackJack.Shared.GameStatus.WaitingForPlayers)
         {
+            var waitingMessage = update.State.Players.Count >= 2
+                ? "Ожидаем, когда создатель начнёт игру"
+                : "Ожидаем игроков";
+
             await Clients.Caller.ReceiveMessage(
-                $"Ожидаем игроков: " +
+                $"{waitingMessage}: " +
                 $"{update.State.Players.Count}/" +
                 $"{update.State.MaxPlayers}");
         }
